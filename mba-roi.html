@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBA ROI Calculator</title>
+<meta name="description" content="Compare two paths over time: earning an MBA versus continuing to work. Enter tuition, scholarships, program length, salaries and savings rate to see the cumulative savings difference and break-even year.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same palette and type as the Coast FIRE page so the two read as one site. */
+:root{
+  --bg:#f8f0f3;
+  --surface:#ffffff;
+  --ink:#2a1f26;
+  --muted:#5e5860;
+  --line:#d9d2d6;
+  --input-line:#7d7580;
+  --accent:#6b3a7d;
+  --accent-ink:#ffffff;
+  --good:#2f6b44;
+  --warn:#7a4e2d;
+  --error:#b42318;
+  --focus:#1a56db;
+  --font-display:"Newsreader", Georgia, "Times New Roman", serif;
+  --font-body:"Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1e1820; --surface:#2a222b; --ink:#f4eef2; --muted:#c2b9c0; --line:#4a4049; --input-line:#8e8590;
+    --accent:#c9a0d6; --accent-ink:#2a1433; --good:#8fd3a3; --warn:#e0b088; --error:#ff8a80; --focus:#9ec3ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1e1820; --surface:#2a222b; --ink:#f4eef2; --muted:#c2b9c0; --line:#4a4049; --input-line:#8e8590;
+  --accent:#c9a0d6; --accent-ink:#2a1433; --good:#8fd3a3; --warn:#e0b088; --error:#ff8a80; --focus:#9ec3ff;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6}
+.wrap{max-width:880px;margin:0 auto;padding:32px 16px 48px}
+.site-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 24px}
+.site-nav a{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+.site-nav a[aria-current="page"]{color:var(--ink);text-decoration:none}
+header h1{font-family:var(--font-display);font-size:clamp(2rem,5vw,2.6rem);font-weight:600;line-height:1.15;margin:0 0 8px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:60ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;margin-top:24px}
+.card h2{font-family:var(--font-display);font-size:1.4rem;font-weight:600;margin:0 0 4px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+fieldset{border:0;margin:0 0 8px;padding:0;min-width:0}
+fieldset + fieldset{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
+legend{font-family:var(--font-display);font-size:1.2rem;font-weight:600;padding:0;margin-bottom:14px}
+.grid{display:grid;gap:20px;grid-template-columns:1fr}
+@media (min-width:640px){
+  .grid{grid-template-columns:1fr 1fr}
+  .span-2{grid-column:1 / -1}
+}
+.field label{display:block;font-weight:600;margin-bottom:2px}
+.hint{display:block;color:var(--muted);font-size:.875rem;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:1rem;padding:10px 12px;border:1px solid var(--input-line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[aria-invalid="true"]{border:2px solid var(--error)}
+input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.error{color:var(--error);font-size:.875rem;margin-top:6px}
+.error:empty{display:none}
+.actions{margin-top:28px}
+button.primary{font:inherit;font-weight:700;font-size:1.05rem;background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:14px 28px;cursor:pointer;width:100%}
+@media (min-width:640px){button.primary{width:auto}}
+button.primary:hover{filter:brightness(1.12)}
+.summary-line{font-family:var(--font-display);font-size:1.6rem;font-weight:600;margin:4px 0 8px;text-wrap:balance}
+.summary-line.ahead{color:var(--good)}
+.summary-line.behind{color:var(--warn)}
+.detail{margin:0 0 20px}
+.stats{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin:0 0 20px;padding:0}
+@media (min-width:640px){.stats{grid-template-columns:repeat(3,1fr)}}
+.stat{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0}
+.stat dt{color:var(--muted);font-size:.85rem;line-height:1.3}
+.stat dd{margin:4px 0 0;font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.chart-title{margin:20px 0 0;font-weight:600}
+.chart-summary{color:var(--muted);font-size:.95rem;margin:4px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:12px 0 0;color:var(--muted);font-size:.9rem}
+.legend li{display:flex;align-items:center;gap:8px}
+.swatch{display:inline-block;width:24px;border-top:3px solid}
+.swatch.mba{border-color:var(--accent)}
+.swatch.no{border-color:var(--muted);border-top-style:dashed}
+.cf-grid{stroke:var(--line);stroke-width:1}
+.table-wrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.95rem}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:16px}
+.how h3{font-size:1.05rem;margin:20px 0 6px}
+.how p,.how li{color:var(--ink)}
+.how ul{padding-left:20px;margin:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+.privacy{color:var(--muted);font-size:.9rem;margin:20px 0 0}
+footer{color:var(--muted);font-size:.85rem;margin-top:32px;border-top:1px solid var(--line);padding-top:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <nav class="site-nav" aria-label="Site">
+    <a href="index.html">Coast FIRE Calculator</a>
+    <a href="mba-roi.html" aria-current="page">MBA ROI Calculator</a>
+  </nav>
+
+  <header>
+    <h1>MBA ROI Calculator</h1>
+    <p>Compare two paths over time: earning an MBA, or keeping your current job and salary. See which path leaves you with more cumulative savings and when, if ever, the MBA path catches up.</p>
+  </header>
+
+  <section class="card" aria-labelledby="inputs-title">
+    <h2 id="inputs-title">Your numbers</h2>
+    <p class="lede">Enter amounts in US dollars (USD). Commas and dollar signs are optional.</p>
+
+    <form id="mba-form" novalidate>
+      <fieldset>
+        <legend>MBA costs and time</legend>
+        <div class="grid">
+          <div class="field">
+            <label for="tuition">Tuition and mandatory fees (total)</label>
+            <span class="hint" id="hint-tuition">Total expected program cost. Enter 0 if none.</span>
+            <input id="tuition" name="tuition" type="text" inputmode="decimal" autocomplete="off" aria-describedby="hint-tuition err-tuition">
+            <div class="error" id="err-tuition" role="alert"></div>
+          </div>
+
+          <div class="field">
+            <label for="scholarships">Scholarships and grants (total)</label>
+            <span class="hint" id="hint-scholarships">Money you do not repay. Do not subtract loans here.</span>
+            <input id="scholarships" name="scholarships" type="text" inputmode="decimal" value="0" autocomplete="off" aria-describedby="hint-scholarships err-scholarships">
+            <div class="error" id="err-scholarships" role="alert"></div>
+          </div>
+
+          <div class="field">
+            <label for="otherCosts">Other education costs (total)</label>
+            <span class="hint" id="hint-otherCosts">Books, supplies, required equipment, and program travel.</span>
+            <input id="otherCosts" name="otherCosts" type="text" inputmode="decimal" value="0" autocomplete="off" aria-describedby="hint-otherCosts err-otherCosts">
+            <div class="error" id="err-otherCosts" role="alert"></div>
+          </div>
+
+          <div class="field">
+            <label for="programLength">Program length (years)</label>
+            <span class="hint" id="hint-programLength">Whole number from 1 to 5.</span>
+            <input id="programLength" name="programLength" type="text" inputmode="numeric" value="2" autocomplete="off" aria-describedby="hint-programLength err-programLength">
+            <div class="error" id="err-programLength" role="alert"></div>
+          </div>
+
+          <div class="field">
+            <label for="extraLiving">Extra living cost per year during school</label>
+            <span class="hint" id="hint-extraLiving">Only the cost above what you would spend if you did not attend. Ordinary living costs you would pay anyway do not belong here.</span>
+            <input id="extraLiving" name="extraLiving" type="text" inputmode="decimal" value="0" autocomplete="off" aria-describedby="hint-extraLiving err-extraLiving">
+            <div class="error" id="err-extraLiving" role="alert"></div>
+          </div>
+
+          <div class="field">
+            <label for="incomeDuringSchool">Income during school per year (gross)</label>
+            <span class="hint" id="hint-incomeDuringSchool">Internship or part-time income while enrolled. Before tax.</span>
+            <input id="incomeDuringSchool" name="incomeDuringSchool" type="text" inputmode="decimal" value="0" autocomplete="off" aria-describedby="hint-incomeDuringSchool err-incomeDuringSchool">
+            <div class="error" id="err-incomeDuringSchool" role="alert"></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Career and earnings</legend>
+        <div class="grid">
+          <div class="field">
+            <label for="noSalary">Expected annual salary without an MBA (gross)</label>
+            <span class="hint" id="hint-noSalary">The comparison baseline: what you expect to earn if you keep working. Must be above $0.</span>
+            <input id="noSalary" name="noSalary" type="text" inputmode="decimal" autocomplete="off" aria-describedby="hint-noSalary err-noSalary">
+            <div class="error" id="err-noSalary" role="alert"></div>
+          </div>
+
+          <div class="field">
+            <label for="postSalary">Expected annual salary after graduation (gross)</label>
+            <span class="hint" id="hint-postSalary">What you expect to earn after finishing the MBA. Must be above $0.</span>
+            <input id="postSalary" name="postSalary" type="text" inputmode="decimal" autocomplete="off" aria-describedby="hint-postSalary err-postSalary">
+            <div class="error" id="err-postSalary" role="alert"></div>
+          </div>
+
+          <div class="field">
+            <label for="savingsPct">Share of take-home pay saved each year (%)</label>
+            <span class="hint" id="hint-savingsPct">Applied to both paths. Allowed range: 0 to 100.</span>
+            <input id="savingsPct" name="savingsPct" type="text" inputmode="decimal" value="20" autocomplete="off" aria-describedby="hint-savingsPct err-savingsPct">
+            <div class="error" id="err-savingsPct" role="alert"></div>
+          </div>
+
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button class="primary" type="submit">Calculate</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="result-title" id="results">
+    <h2 id="result-title">Your result</h2>
+    <div id="out" aria-live="polite">
+      <p class="lede">Select Calculate to compare the two paths.</p>
+    </div>
+  </section>
+
+  <section class="card" id="chart-card" aria-labelledby="chart-title" hidden>
+    <h2 id="chart-title">Cumulative savings by year</h2>
+    <div id="chart"></div>
+    <div id="chart-table"></div>
+  </section>
+
+  <section class="card how" aria-labelledby="how-title">
+    <h2 id="how-title">How the estimate works</h2>
+    <h3>The two paths</h3>
+    <ul>
+      <li><strong>MBA path:</strong> you pay the net education cost during the program years, earn the income you enter during school, then earn the post-MBA salary.</li>
+      <li><strong>No-MBA path:</strong> you keep earning the salary you enter, growing at its own rate every year.</li>
+    </ul>
+    <h3>Formulas</h3>
+    <ul>
+      <li>Net education cost = the larger of $0 and (tuition minus scholarships and grants), plus other education costs.</li>
+      <li>Each program year, the education cost is spread evenly across the program years.</li>
+      <li>Each year, savings = after-tax income × savings share. The MBA path also subtracts its share of the net education cost and any extra living cost.</li>
+      <li>Income opportunity cost during school = the no-MBA salary minus the income you enter for school, summed over the program years.</li>
+      <li>Break-even = the first year in which the MBA path's cumulative savings are at least the no-MBA path's cumulative savings. The result is shown as years after graduation, and it already includes the savings you give up during school.</li>
+    </ul>
+    <h3>What is not included</h3>
+    <p>This is a simplified savings comparison, not a full net-worth or lifetime-earnings model. Loans, loan interest, investment returns on savings, fees, and changes in tax rates are not modeled. Education costs are treated as paid from savings. The comparison runs for 30 years after starting the MBA. Each year's figures are annual and all results are estimates after an assumed 25% tax rate, and both salaries are assumed to grow 5% a year.</p>
+    <p class="privacy">Your figures are used in this browser to calculate the estimate.</p>
+  </section>
+
+  <footer>
+    <p>This calculator is for educational purposes only. It uses assumptions you provide and is not financial, tax, or career advice.</p>
+  </footer>
+</main>
+
+<script>
+const CURRENCY = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const COMPACT = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+const MONEY_INPUT = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+// Returns null when blank, NaN when not a valid number.
+function parseAmount(text) {
+  const s = String(text).trim().replace(/[$,\s]/g, "");
+  if (s === "") return null;
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+function parseWhole(text) {
+  const s = String(text).trim();
+  if (s === "") return null;
+  return /^\d+$/.test(s) ? Number(s) : NaN;
+}
+
+// Pure calculation. Inputs must already be validated.
+// Percentages are passed as whole numbers (e.g. 25 for 25%).
+function calculateMbaRoi(i) {
+  const school = i.programLength;
+  const n = i.analysisYears;
+  const tax = i.taxPct / 100;
+  const save = i.savingsPct / 100;
+  const netEducationCost = Math.max(0, i.tuition - i.scholarships) + i.otherCosts;
+  const educationPerSchoolYear = netEducationCost / school;
+
+  const series = [];
+  let cumMba = 0, cumNo = 0, breakEvenYear = null, opportunityCost = 0, schoolIncome = 0;
+
+  for (let y = 1; y <= n; y++) {
+    const noGross = i.noSalary * Math.pow(1 + i.gNo / 100, y - 1);
+    let mbaGross, mbaCost = 0;
+    if (y <= school) {
+      mbaGross = i.incomeDuringSchool;
+      mbaCost = educationPerSchoolYear + i.extraLiving;
+      opportunityCost += noGross - mbaGross;
+      schoolIncome += mbaGross;
+    } else {
+      mbaGross = i.postSalary * Math.pow(1 + i.gMba / 100, y - school - 1);
+    }
+    cumNo += noGross * (1 - tax) * save;
+    cumMba += mbaGross * (1 - tax) * save - mbaCost;
+    if (breakEvenYear === null && cumMba >= cumNo) breakEvenYear = y;
+    series.push({ year: y, mba: cumMba, no: cumNo });
+  }
+
+  const last = series[series.length - 1];
+  return {
+    schoolYears: school,
+    analysisYears: n,
+    netEducationCost,
+    schoolIncome,
+    opportunityCost,
+    endMba: last.mba,
+    endNo: last.no,
+    difference: last.mba - last.no,
+    breakEvenYear,
+    series
+  };
+}
+
+// Returns { errors, values }. Values are null when any field is invalid.
+function validateMba(raw) {
+  const errors = {};
+  const values = {};
+
+  const money = (id, label, { positive = false } = {}) => {
+    const v = parseAmount(raw[id]);
+    if (v === null) errors[id] = `Enter ${label}.`;
+    else if (Number.isNaN(v) || v < 0 || (positive && v <= 0)) errors[id] = positive ? "Enter an amount greater than $0." : "Enter an amount of $0 or more.";
+    else values[id] = v;
+  };
+  const pct = (id, min, max) => {
+    const v = parseAmount(raw[id]);
+    if (v === null) errors[id] = "Enter a percentage.";
+    else if (Number.isNaN(v) || v < min || v > max) errors[id] = `Enter a percentage from ${min} to ${max}.`;
+    else values[id] = v;
+  };
+
+  money("tuition", "tuition and mandatory fees. Enter 0 if none");
+  money("scholarships", "scholarships and grants. Enter 0 if none");
+  money("otherCosts", "other education costs. Enter 0 if none");
+  money("extraLiving", "extra living cost during school. Enter 0 if none");
+  money("incomeDuringSchool", "income during school. Enter 0 if none");
+  money("noSalary", "your expected salary without an MBA", { positive: true });
+  money("postSalary", "your expected salary after graduation", { positive: true });
+
+  const prog = parseWhole(raw.programLength);
+  if (prog === null) errors.programLength = "Enter the program length in years.";
+  else if (Number.isNaN(prog) || prog < 1 || prog > 5) errors.programLength = "Enter a whole number of years from 1 to 5.";
+  else values.programLength = prog;
+
+  // Fixed analysis period: 30 years after starting the MBA.
+  values.analysisYears = 30;
+
+  // Fixed assumptions: 25% estimated tax on both paths, and 5% salary growth on both paths.
+  values.taxPct = 25;
+  values.gNo = 5;
+  values.gMba = 5;
+  pct("savingsPct", 0, 100);
+
+  return { errors, values: Object.keys(errors).length ? null : values };
+}
+
+const FIELDS = ["tuition", "scholarships", "otherCosts", "programLength", "extraLiving", "incomeDuringSchool",
+  "noSalary", "postSalary", "savingsPct"];
+const MONEY_FIELDS = ["tuition", "scholarships", "otherCosts", "extraLiving", "incomeDuringSchool", "noSalary", "postSalary"];
+
+// Show money fields in dollar currency once the user leaves them. Cents are kept, so no value changes.
+MONEY_FIELDS.forEach((id) => {
+  const input = document.getElementById(id);
+  input.addEventListener("blur", () => {
+    const n = parseAmount(input.value);
+    if (n !== null && !Number.isNaN(n) && n >= 0) input.value = MONEY_INPUT.format(n);
+  });
+});
+
+const form = document.getElementById("mba-form");
+const out = document.getElementById("out");
+
+function money(n) {
+  return CURRENCY.format(n);
+}
+
+function renderChart(r) {
+  const card = document.getElementById("chart-card");
+  const host = document.getElementById("chart");
+  card.hidden = false;
+
+  const W = 640, H = 320, L = 84, R = 24, T = 16, B = 40;
+  const iw = W - L - R, ih = H - T - B;
+  const vals = r.series.flatMap((p) => [p.mba, p.no]);
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  const pad = (hi - lo) * 0.08 || 1;
+  const top = hi + pad, bottom = lo - pad;
+  const xOf = (y) => L + ((y - 1) / (r.analysisYears - 1)) * iw;
+  const yOf = (v) => T + ((top - v) / (top - bottom)) * ih;
+
+  const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+    const v = bottom + f * (top - bottom), y = yOf(v).toFixed(1);
+    return `<line class="cf-grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="cf-tick" x="${L - 8}" y="${Number(y) + 4}" text-anchor="end">${COMPACT.format(v)}</text>`;
+  }).join("");
+
+  const zeroY = yOf(0).toFixed(1);
+  const xTicks = [...new Set([1, Math.round((r.analysisYears + 1) / 2), r.analysisYears])];
+  const xLabels = xTicks.map((y) => `<text class="cf-tick" x="${xOf(y).toFixed(1)}" y="${H - 12}" text-anchor="middle">Year ${y}</text>`).join("");
+
+  const pts = (key) => r.series.map((p) => `${xOf(p.year).toFixed(1)},${yOf(p[key]).toFixed(1)}`).join(" ");
+  const endMbaY = yOf(r.endMba).toFixed(1), endNoY = yOf(r.endNo).toFixed(1), endX = xOf(r.analysisYears).toFixed(1);
+
+  const label = `Cumulative savings over ${r.analysisYears} years. MBA path ends at ${money(r.endMba)}. No-MBA path ends at ${money(r.endNo)}.`;
+
+  host.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="chart-svg-title" style="width:100%;height:auto;display:block">
+      <title id="chart-svg-title">${label}</title>
+      <style>
+        .cf-grid{stroke:var(--line);stroke-width:1}
+        .cf-tick{fill:var(--muted);font-size:12px;font-family:var(--font-body)}
+        .cf-mba{fill:none;stroke:var(--accent);stroke-width:3;stroke-linejoin:round}
+        .cf-no{fill:none;stroke:var(--muted);stroke-width:3;stroke-dasharray:7 5;stroke-linejoin:round}
+        .cf-end{font-size:13px;font-weight:700;font-family:var(--font-body)}
+      </style>
+      ${grid}
+      <line x1="${L}" x2="${W - R}" y1="${zeroY}" y2="${zeroY}" style="stroke:var(--muted);stroke-width:1"/>
+      ${xLabels}
+      <polyline class="cf-no" points="${pts("no")}"/>
+      <polyline class="cf-mba" points="${pts("mba")}"/>
+      <circle cx="${endX}" cy="${endNoY}" r="5" style="fill:var(--muted)"/>
+      <circle cx="${endX}" cy="${endMbaY}" r="5" style="fill:var(--accent)"/>
+      <text class="cf-end" x="${endX}" y="${Number(endMbaY) - 12}" text-anchor="end" style="fill:var(--accent)">MBA ${COMPACT.format(r.endMba)}</text>
+      <text class="cf-end" x="${endX}" y="${Number(endNoY) + 22}" text-anchor="end" style="fill:var(--muted)">No MBA ${COMPACT.format(r.endNo)}</text>
+    </svg>`;
+
+  const rows = r.series.map((p) => `
+    <tr>
+      <td>Year ${p.year}</td>
+      <td>${money(p.mba)}</td>
+      <td>${money(p.no)}</td>
+      <td>${money(p.mba - p.no)}</td>
+    </tr>`).join("");
+
+  document.getElementById("chart-table").innerHTML = `
+    <details>
+      <summary>Year-by-year numbers</summary>
+      <div class="table-wrap">
+        <table>
+          <caption class="chart-summary">Cumulative savings for each year after starting the MBA.</caption>
+          <thead><tr><th scope="col">Year</th><th scope="col">MBA path</th><th scope="col">No-MBA path</th><th scope="col">Difference</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </details>`;
+}
+
+function renderResult(r) {
+  const ahead = r.difference >= 0;
+  // Break-even is counted in years after graduation. Savings given up during school are already in the cumulative totals.
+  const afterSchool = r.analysisYears - r.schoolYears;
+  const yearsAfter = r.breakEvenYear === null ? null : r.breakEvenYear - r.schoolYears;
+  const breakEvenClass = r.breakEvenYear === null ? "behind" : "ahead";
+  const headline = r.breakEvenYear === null
+    ? `You do not break even within ${afterSchool} ${afterSchool === 1 ? "year" : "years"} after graduation.`
+    : r.breakEvenYear <= r.schoolYears
+      ? "You break even by the end of school."
+      : `You break even ${yearsAfter} ${yearsAfter === 1 ? "year" : "years"} after graduation.`;
+  const detail = `${ahead ? "By the end of the period, the MBA path is ahead by" : "By the end of the period, the MBA path is behind by"} ${money(Math.abs(r.difference))} in cumulative savings. This counts the net education cost and the savings you give up during school.`;
+
+  const chartSummary = `By year ${r.analysisYears}, cumulative savings are ${money(r.endMba)} on the MBA path and ${money(r.endNo)} on the no-MBA path. ${ahead ? "The MBA path is ahead." : "The MBA path is behind."}`;
+
+  out.innerHTML = `
+    <p class="summary-line ${breakEvenClass}">${headline}</p>
+    <p class="detail">${detail}</p>
+    <dl class="stats">
+      <div class="stat"><dt>Total net education cost</dt><dd>${money(r.netEducationCost)}</dd></div>
+      <div class="stat"><dt>Income during school (gross)</dt><dd>${money(r.schoolIncome)}</dd></div>
+      <div class="stat"><dt>Income opportunity cost during school (gross)</dt><dd>${money(r.opportunityCost)}</dd></div>
+      <div class="stat"><dt>Cumulative savings, MBA path</dt><dd>${money(r.endMba)}</dd></div>
+      <div class="stat"><dt>Cumulative savings, no-MBA path</dt><dd>${money(r.endNo)}</dd></div>
+      <div class="stat"><dt>MBA ROI difference</dt><dd>${money(r.difference)}</dd></div>
+    </dl>
+    <p class="chart-title">Chart summary</p>
+    <p class="chart-summary">${chartSummary}</p>
+    <ul class="legend" aria-label="Chart key">
+      <li><span class="swatch mba" aria-hidden="true"></span>MBA path</li>
+      <li><span class="swatch no" aria-hidden="true"></span>No-MBA path</li>
+    </ul>
+    <p class="chart-summary">Savings are a simplified comparison. They are not a net-worth or lifetime-earnings figure.</p>
+  `;
+
+  renderChart(r);
+}
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const raw = Object.fromEntries(FIELDS.map((id) => [id, document.getElementById(id).value]));
+  const { errors, values } = validateMba(raw);
+
+  FIELDS.forEach((id) => {
+    const msg = errors[id] || "";
+    document.getElementById("err-" + id).textContent = msg;
+    document.getElementById(id).setAttribute("aria-invalid", msg ? "true" : "false");
+  });
+
+  if (!values) {
+    const first = FIELDS.find((id) => errors[id]);
+    document.getElementById(first).focus();
+    document.getElementById("chart-card").hidden = true;
+    out.innerHTML = `<p class="lede">Fix the highlighted fields to see the comparison. Nothing was changed for you.</p>`;
+    return;
+  }
+
+  renderResult(calculateMbaRoi(values));
+});
+</script>
+</body>
+</html>
